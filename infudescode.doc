@@ -1,0 +1,72 @@
+Gamma & Theta Frequency Infusion Script Documentation
+
+Objective:
+The goal of this script is to enhance an audio track with subtle gamma (40Hz) and theta (6Hz) frequency overlays for potential cognitive or therapeutic effects, while preserving the original musical content. The process includes stem separation, per-stem infusion, dynamic RMSE scaling, and visualization via spectrograms.
+
+Workflow Overview
+
+1. Input & Configuration-->
+
+    Input: A single MP3 file (first.mp3).
+    Output:
+            Infused audio in WAV and MP3 formats.
+            Spectrogram PNGs of both original and infused mixes.
+
+    Sample rate: 44.1 kHz.
+    GAMMA_FREQ = 40 Hz
+    GAMMA_DB_REL = -6 dB relative to stem RMS
+    THETA_FREQ = 6 Hz
+    THETA_DB_REL = -12 dB relative to stem RMS
+
+2. Stem Separation-->
+
+   The script uses Demucs (htdemucs model) to split the song into vocals, bass, drums, and other stems.
+   Each stem is loaded as a mono signal at 44.1 kHz using librosa.
+   If a stem is missing, a silent fallback of 1 minute is used to maintain consistency.
+   Stems are padded to match the longest stem for alignment.
+
+3. Time Base & Base Tones-->
+   A time vector (t) is created based on the number of samples and sample rate.
+   Gamma tone: 40 Hz sine wave.
+   Theta tone: 6 Hz sine wave.
+   Short fade-in/fade-out (1% of total samples) is applied to avoid clicks.
+
+4. RMS-Based Dynamic Overlay-->
+
+For each stem:
+     ̥̥Compute RMS envelope to measure local energy.
+     Normalize gamma and theta tones.
+     Scale the tones proportionally to the RMS envelope.
+     Gamma: scaled by GAMMA_DB_REL
+     Theta: scaled by THETA_DB_REL
+     Apply a gentle LFO modulation on gamma tone using the theta frequency for subtle variation.
+     The resulting overlay is added to the respective stem.
+
+5. Recombination & Clipping Prevention-->
+    Original stems are summed to create stems_sum.
+    The overlay is summed for all non-vocal stems (overlay_sum) and added to the original sum.
+    Peak normalization ensures the combined signal does not exceed 0.99 amplitude to prevent clipping.
+
+6. Export-->
+
+    WAV Export: infused.wav in WORK_DIR
+    MP3 Export: infused.mp3 (using pydub with 320 kbps bitrate)
+
+7. Spectrogram Visualization-->
+
+   Spectrograms provide a visual confirmation of the overlay:
+   Original Mix: original_mix_spec.png
+   Infused Mix: infused_mix_spec.png
+
+   Parameters:
+    FFT window: 4096 samples
+    Hop length: 512 samples
+    Y-axis: logarithmic scale (10–2000 Hz)
+
+Outcome-->
+
+   Infused WAV/MP3 audio suitable for challenge submission.
+   Visual spectrograms to demonstrate the inclusion of gamma/theta frequencies.
+   This approach ensures that:
+   The original musical quality is preserved.
+   The target frequencies are perceptible but subtle.
